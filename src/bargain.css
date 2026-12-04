@@ -1,0 +1,154 @@
+#bargain {
+  width: min(640px, 94vw);
+  max-height: calc(100dvh - 20px);
+  padding: 0;
+  color: #f9e5bb;
+  background: #12120f;
+  border: 1px solid #9d7145;
+  border-radius: 5px;
+  overflow-x: hidden;
+  box-shadow: 0 18px 100px #000d;
+}
+#bargain::backdrop {
+  background: #080906e8;
+}
+#bargain[open] .apparition {
+  animation: baba-arrives 0.45s cubic-bezier(0.15, 0.8, 0.12, 1) both;
+}
+.baba-portrait {
+  height: clamp(150px, 41dvh, 365px);
+  display: block;
+  width: 100%;
+  object-fit: cover;
+  object-position: 50% 42%;
+  background: #151510;
+  mask-image: linear-gradient(#000 85%, transparent);
+  animation: baba-breathes 4s ease-in-out 0.45s infinite alternate;
+  transform-origin: 50% 43%;
+}
+.baba-terms {
+  position: relative;
+  text-align: center;
+  padding: 0 clamp(16px, 4vw, 40px) 16px;
+}
+#bargain h2 {
+  margin: -10px 0 4px;
+  font: 400 clamp(37px, 6vw, 60px)/1.03 var(--serif);
+  letter-spacing: -0.055em;
+}
+#bargain h2:focus {
+  outline: none;
+}
+#bargain p {
+  font: italic clamp(18px, 2.2vw, 23px)/1.15 var(--italic);
+  margin: 0 auto 15px;
+  max-width: 430px;
+  color: #dfc9a2;
+  text-wrap: balance;
+}
+.offering-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.offering-choices button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 2px 10px;
+  gap: 0;
+  min-height: 76px;
+  border: 1px solid #8a6941;
+  border-radius: 3px;
+  color: #f6deb6;
+  background: #30281c;
+  font: 700 14px var(--sans);
+}
+.offering-choices button:hover,
+.offering-choices button:focus-visible {
+  background: #4a3320;
+  border-color: #f3aa64;
+}
+.offering-choices canvas {
+  width: 54px;
+  height: 54px;
+  transition: transform 0.2s;
+}
+.offering-choices button:hover canvas {
+  transform: translateY(-3px) rotate(-6deg);
+}
+[data-keep] {
+  font: italic 17px var(--italic);
+  color: #c6bda4;
+  padding: 12px 8px 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.offering-flight {
+  width: 76px;
+  height: 76px;
+  position: fixed;
+  z-index: 30;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 4px #17130ba6);
+}
+#supper-debt {
+  font: italic 17px var(--italic);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  display: block;
+  margin-top: 9px;
+  color: #513522;
+}
+#supper-debt[hidden] {
+  display: none;
+}
+@keyframes baba-arrives {
+  from {
+    transform: perspective(700px) translateZ(-250px) translateY(30px);
+    opacity: 0.1;
+  }
+  64% {
+    transform: perspective(700px) translateZ(22px) rotate(-0.8deg);
+    opacity: 1;
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes baba-breathes {
+  to {
+    transform: scale(1.035) rotate(0.45deg);
+  }
+}
+@media (max-height: 510px) {
+  .baba-portrait {
+    height: 26dvh;
+  }
+  #bargain h2 {
+    font-size: 31px;
+  }
+  #bargain p {
+    margin-bottom: 6px;
+  }
+  .offering-choices canvas {
+    height: 34px;
+    width: 34px;
+  }
+  .offering-choices button {
+    min-height: 48px;
+  }
+  .baba-terms {
+    padding-bottom: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #bargain[open] .apparition,
+  .baba-portrait {
+    animation: none;
+  }
+  .offering-choices canvas {
+    transition: none;
+  }
+}

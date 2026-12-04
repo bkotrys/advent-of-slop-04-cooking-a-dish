@@ -33,12 +33,23 @@
       </header>
       <main>
         <section class="kitchen" aria-label="Baba Jaga’s kitchen">
-          <div
-            class="picture"
-            role="img"
-            aria-label="Woodcut of Baba Jaga stirring bigos over an open fire, watched by a raven."
-          ></div>
-          <div class="effects" aria-hidden="true"></div>
+          <div class="picture" role="group" aria-label="Interactive woodcut of Baba Jaga’s stove">
+            <div class="scene-space">
+              <canvas class="ink-motion" aria-hidden="true"></canvas>
+              <canvas class="broth" aria-hidden="true"></canvas>
+              <div class="effects" aria-hidden="true"></div>
+              <button class="pot-zone" aria-label="Stir the bigos"><span>Stir the bigos</span></button>
+              <div
+                class="pan scene-slices"
+                role="group"
+                aria-label="Sausage slices in the cauldron"
+                hidden
+              ></div>
+              <span class="art scene-cabbage" aria-hidden="true" hidden></span>
+              <button class="fire-zone" hidden>Fan fire</button>
+              <button class="raven-zone" aria-label="Poke the raven" title="Poke the raven"></button>
+            </div>
+          </div>
           <div class="baba">
             <p id="speech" hidden></p>
             <button id="ask"><i data-icon="chat"></i> Ask Baba</button>
@@ -52,7 +63,9 @@
               <span class="rule"></span><button id="recipe"><i data-icon="book"></i> Recipe book</button>
             </header>
             <div id="ingredients" class="ingredients"></div>
-            <p id="inspect" aria-live="polite">Pick an ingredient to hear Baba’s opinion.</p>
+            <p id="inspect" aria-live="polite">
+              Drag food into the cauldron. Tap a jar for Baba’s opinion.
+            </p>
           </section>
           <aside class="ticket" aria-label="Current dinner order">
             <div class="ticket-top">
@@ -61,6 +74,7 @@
             <h2 id="guest"></h2>
             <p id="request"></p>
             <div id="wanted"></div>
+            <button id="supper-debt" hidden></button>
           </aside>
         </div>
       </main>
@@ -69,6 +83,28 @@
         ><button id="sound" aria-pressed="false"><i data-icon="mute"></i> Sound off</button>
       </footer>
     </div>
+    <dialog id="bargain" aria-labelledby="bargain-title" aria-describedby="bargain-demand">
+      <div class="apparition">
+        <img
+          class="baba-portrait"
+          src="./src/art/baba-bargain.webp"
+          alt=""
+          width="960"
+          height="640"
+          decoding="async"
+        />
+        <div class="baba-terms">
+          <h2 id="bargain-title" tabindex="-1" autofocus>Give me your eye.</h2>
+          <p id="bargain-demand">“Oh, don’t look at me like that. A hand or a lock of hair will do.”</p>
+          <div class="offering-choices">
+            <button data-offer="eye"><canvas aria-hidden="true"></canvas>My eye</button>
+            <button data-offer="hand"><canvas aria-hidden="true"></canvas>My hand</button>
+            <button data-offer="hair"><canvas aria-hidden="true"></canvas>A lock of hair</button>
+          </div>
+          <button data-keep>I’m rather attached to these.</button>
+        </div>
+      </div>
+    </dialog>
     <dialog id="book">
       <div class="dialog-head">
         <span class="eyebrow">BABA JAGA’S RECIPE BOOK</span

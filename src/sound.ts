@@ -8,10 +8,35 @@ export class KitchenSound {
       await this.audio.resume();
     }
     this.on = !this.on;
-    if (this.on) this.play('bell');
+    if (this.on) {
+      this.play('bell');
+      if ('speechSynthesis' in window) speechSynthesis.getVoices();
+    } else this.hush();
   }
 
-  play(kind: 'bell' | 'sizzle' | 'chop' | 'drop') {
+  private voice?: SpeechSynthesisUtterance;
+  hush() {
+    if (this.voice && 'speechSynthesis' in window) speechSynthesis.cancel();
+    this.voice = undefined;
+  }
+  say(words: string) {
+    if (!this.on || !('speechSynthesis' in window)) return;
+    const voice = speechSynthesis.getVoices().find((v) => v.localService && /^en[-_]/i.test(v.lang));
+    if (!voice) return;
+    this.hush();
+    const line = new SpeechSynthesisUtterance(words);
+    line.voice = voice;
+    line.pitch = 0.66;
+    line.rate = 0.89;
+    line.volume = 0.65;
+    line.onend = () => {
+      if (this.voice === line) this.voice = undefined;
+    };
+    this.voice = line;
+    speechSynthesis.speak(line);
+  }
+
+  play(kind: 'bell' | 'sizzle' | 'chop' | 'drop' | 'raven' | 'knock') {
     const audio = this.audio;
     if (!this.on || !audio || audio.state !== 'running') return;
     const now = audio.currentTime;
@@ -34,10 +59,16 @@ export class KitchenSound {
     } else {
       const tone = audio.createOscillator();
       source = tone;
-      tone.type = 'sine';
-      length = kind === 'bell' ? 0.58 : 0.22;
-      tone.frequency.setValueAtTime(kind === 'bell' ? 698 : 230, now);
-      tone.frequency.exponentialRampToValueAtTime(kind === 'bell' ? 690 : 85, now + length);
+      tone.type = kind === 'raven' ? 'sawtooth' : kind === 'knock' ? 'triangle' : 'sine';
+      length = kind === 'bell' ? 0.58 : kind === 'knock' ? 0.85 : 0.22;
+      tone.frequency.setValueAtTime(
+        kind === 'bell' ? 698 : kind === 'raven' ? 390 : kind === 'knock' ? 135 : 230,
+        now,
+      );
+      tone.frequency.exponentialRampToValueAtTime(
+        kind === 'bell' ? 690 : kind === 'raven' ? 190 : kind === 'knock' ? 43 : 85,
+        now + length,
+      );
       tone.connect(gain);
     }
     gain.gain.setValueAtTime(0.001, now);

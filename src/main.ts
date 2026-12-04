@@ -1,7 +1,13 @@
 import './style.css';
+import './scene.css';
 import { dishNames, guests, pantry, recipes, type Spice, type Guest } from './content';
 import { icon } from './icons';
 import { KitchenSound } from './sound';
+import { StoveScene, type SceneStage } from './scene';
+import { BabasBargain } from './bargain';
+import { bargains } from './offering';
+import './bargain.css';
+import { enablePantryDrag } from './pantry-drag';
 
 function byId<T extends HTMLElement = HTMLElement>(id: string) {
   const el = document.getElementById(id);
@@ -14,7 +20,7 @@ const book = byId<HTMLDialogElement>('book');
 const effects = document.querySelector<HTMLElement>('.effects')!;
 const sound = new KitchenSound();
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-type Stage = 'ready' | 'sear' | 'braise' | 'season' | 'simmer' | 'served' | 'closed';
+type Stage = SceneStage;
 type Result = {
   guest: Guest;
   dish: string;
@@ -52,17 +58,75 @@ const art = (index: number) =>
   Math.floor(index / 3) * 100 +
   '%"></span>';
 const kitchen = document.querySelector<HTMLElement>('.kitchen')!;
-const ember = (i: number) =>
-  '<i class="ember" style="--x:' +
-  (58 + i * 2.4) +
-  '%;--d:-' +
-  i * 0.47 +
-  's;--t:' +
-  (2.4 + (i % 3) * 0.5) +
-  's"></i>';
-effects.innerHTML =
-  Array.from({ length: 11 }, (_, i) => ember(i)).join('') +
-  '<span class="pot-eyes"><i></i><i></i></span>';
+effects.innerHTML = '<span class="pot-eyes"><i></i><i></i></span>';
+const sceneSlices = document.querySelector<HTMLElement>('.scene-slices')!;
+const sceneCabbage = document.querySelector<HTMLElement>('.scene-cabbage')!;
+let ravenCalls = 0;
+
+const scene = new StoveScene(document.querySelector<HTMLElement>('.picture')!, {
+  stir: () => {
+    if (stage === 'simmer') coolStew();
+    else {
+      scene.stir();
+      sound.play('drop');
+      if (stage === 'ready') {
+        show('sear');
+        speak('Easy on the whisk. That little soul is our starter.');
+      }
+    }
+  },
+  pot: () => {
+    if (stage === 'ready') {
+      scene.stir();
+      sound.play('bell');
+      show('sear');
+    } else if (stage === 'sear') {
+      if (flipped.size === 3) show('braise');
+      else flipSlice([0, 1, 2].find((i) => !flipped.has(i))!);
+    } else if (stage === 'braise') {
+      if (chops === 3) braise();
+      else chop();
+    } else if (stage === 'season') {
+      if (chosen.length === 2) beginSimmer();
+      else {
+        scene.stir();
+        speak('Pick two jars, dear. Stirring harder is not a flavour.');
+      }
+    } else if (stage === 'simmer') coolStew();
+    else bench.querySelector<HTMLButtonElement>('[data-act="next"],[data-act="again"]')?.click();
+  },
+  chop: () => chop(),
+  stove: () => stoke(),
+  raven: () => {
+    const lines = [
+      'CAW! I booked the window table.',
+      'CAW! That was my cousin’s ladle.',
+      'The bird wants to see the wine list. Again.',
+    ];
+    speak(lines[ravenCalls++ % lines.length]!);
+    puff('CAW!', 94, 31);
+    sound.play('raven');
+  },
+});
+const bargain = new BabasBargain({
+  destination: () => scene.offeringSpot(),
+  arrive: () => {
+    sound.play('knock');
+    sound.say('Give me your eye. A hand or a lock of hair will do.');
+  },
+  decline: () => {
+    sound.hush();
+    speak('Fine. The raven left a deposit.');
+  },
+  land: (kind) => {
+    scene.acceptOffering(kind);
+    sound.play('drop');
+    puff('PLOP!', 79, 62);
+    speak(bargains[kind].line);
+    sound.say(bargains[kind].line);
+    announce(bargains[kind].name + '. ' + bargains[kind].line);
+  },
+});
 ingredients.innerHTML = pantry
   .map(
     (p, i) =>
@@ -81,20 +145,50 @@ ingredients.innerHTML = pantry
 function removeSoon(node: HTMLElement, delay: number) {
   window.setTimeout(() => node.remove(), delay);
 }
-function toss(index: number) {
+function toss(index: number, from?: { x: number; y: number }) {
+  scene.feed(index);
   if (reduceMotion.matches) return;
-  const el = document.createElement('span');
+  const source = ingredients
+    .querySelector<HTMLElement>('[data-ingredient="' + index + '"] .art')!
+    .getBoundingClientRect();
+  const start = from ?? { x: source.left + source.width / 2, y: source.top + source.height / 2 };
+  const end = scene.mouth(),
+    el = document.createElement('span');
   el.innerHTML = art(index);
   const food = el.firstElementChild as HTMLElement;
-  food.classList.add('flying');
-  effects.append(food);
-  removeSoon(food, 820);
+  food.classList.add('food-flight');
+  food.style.left = start.x + 'px';
+  food.style.top = start.y + 'px';
+  document.body.append(food);
+  const dx = end.x - start.x,
+    dy = end.y - start.y;
+  food.animate(
+    [
+      { transform: 'translate(-50%,-50%) rotate(-15deg) scale(1)' },
+      {
+        transform:
+          'translate(calc(-50% + ' +
+          dx * 0.48 +
+          'px),calc(-50% + ' +
+          (dy * 0.48 - 48) +
+          'px)) rotate(10deg) scale(1.14)',
+        offset: 0.45,
+      },
+      {
+        transform:
+          'translate(calc(-50% + ' + dx + 'px),calc(-50% + ' + dy + 'px)) rotate(32deg) scale(.25)',
+        opacity: 0.3,
+      },
+    ],
+    { duration: 400, easing: 'ease-in', fill: 'forwards' },
+  ).onfinish = () => food.remove();
 }
-function puff(text: string) {
-  if (reduceMotion.matches) return;
+function puff(text: string, x = 72, y = 63) {
   const el = document.createElement('span');
   el.className = 'puff';
   el.textContent = text;
+  el.style.left = x + '%';
+  el.style.top = y + '%';
   effects.append(el);
   removeSoon(el, 1270);
 }
@@ -189,52 +283,63 @@ function freshShift(first: boolean) {
     ? [guests[0]!, ...shuffled.filter((g) => g !== guests[0]).slice(0, 2)]
     : shuffled.slice(0, 3);
   results = [];
-  newPot();
+  newPot(true);
   show(first ? 'ready' : 'sear', !first);
 }
-function newPot() {
+function newPot(shift = false) {
   flipped = new Set();
   chops = 0;
   chosen = [];
   heat = 32;
   possessed = false;
+  scene.reset();
+  bargain.reset(shift);
 }
 function show(next: Stage, focus = true) {
   clearInterval(timer);
+  const prior = stage;
   stage = next;
+  scene.setStage(next);
+  sceneSlices.hidden = next !== 'sear';
+  sceneCabbage.hidden = next !== 'braise';
+  if (next === 'sear') {
+    sceneSlices.innerHTML = [0, 1, 2]
+      .map(
+        (i) =>
+          '<button class="coin" data-flip="' +
+          i +
+          '" aria-label="Turn sausage slice ' +
+          (i + 1) +
+          '"></button>',
+      )
+      .join('');
+  }
+  if (next === 'braise') sceneCabbage.dataset.cuts = '0';
+  if (next === 'served' || next === 'closed') scene.serve((results.at(-1)?.points ?? 0) >= 2);
+  if (next === 'sear' && prior !== 'ready') scene.flare();
   kitchen.classList.toggle('possessed', possessed && (next === 'simmer' || next === 'served'));
   ticket();
   byId('speech').hidden = true;
   let html = '';
   if (stage === 'ready') {
     html =
-      '<div class="eyebrow">Baba Jaga’s kitchen</div><h1 lang="pl">Bigos <em class="dish-sub">na sterydach</em></h1><p class="intro">Three hungry souls have booked a table. Baba Jaga put you on stew duty.</p>' +
+      '<div class="eyebrow">Baba Jaga’s kitchen</div><h1 lang="pl">Bigos <em class="dish-sub">na sterydach</em></h1><p class="intro">Three hungry souls have booked a table. Drag the kiełbasa into Baba’s cauldron to start your shift.</p>' +
       button('start', 'Light the cauldron');
   } else if (stage === 'sear') {
     html =
       heading(
         1,
         'Sear the kiełbasa.',
-        'Turn all three sausage slices in the hot cauldron. The guests like a little colour. They have so little of their own.',
+        'Tap the three sizzling slices in the cauldron. The guests like a little colour. They have so little of their own.',
       ) +
-      '<div class="pan" role="group" aria-label="Sausage slices">' +
-      [0, 1, 2]
-        .map(
-          (i) =>
-            '<button class="coin" data-flip="' +
-            i +
-            '" aria-label="Turn sausage slice ' +
-            (i + 1) +
-            '"></button>',
-        )
-        .join('') +
-      '</div><p class="smallcaps" id="slice-count">0 / 3 browned</p>';
+      '<p class="smallcaps" id="slice-count">0 / 3 browned</p>' +
+      button('turn', 'Turn a slice', true);
   } else if (stage === 'braise') {
     html =
       heading(
         2,
         'Shred the cabbage.',
-        'Swipe across the cabbage or tap to chop. Add sauerkraut and stock to loosen the browned bits.',
+        'Swipe across the cabbage in the scene or tap the board to chop. Add sauerkraut and stock to loosen the browned bits.',
       ) +
       '<button class="board" data-act="chop">' +
       art(1) +
@@ -248,7 +353,7 @@ function show(next: Stage, focus = true) {
         g.name +
           ' ordered <b>' +
           g.wants.map((i) => flavour(i).toLowerCase()).join(' and ') +
-          '</b>. Pick two jars. Tap a picked jar to put it back.',
+          '</b>. Drag two jars into the cauldron or tap to choose. Tap a picked jar to put it back.',
       ) +
       spiceButtons() +
       '<button data-act="simmer" class="primary" disabled>Simmer the bigos ' +
@@ -259,7 +364,7 @@ function show(next: Stage, focus = true) {
       heading(
         4,
         'Mind the simmer.',
-        'Serve while the heat is in the gold band. Stoke the fire to warm it up, or stir to cool it down.',
+        'Serve while the heat is in the gold band. Tap the fire to heat it. Draw circles in the cauldron to cool it.',
       ) +
       '<div class="meter" role="meter" aria-label="Cauldron heat" aria-valuemin="0" aria-valuemax="100"><i class="needle"></i></div><div class="scale-label"><span>Cold</span><b>Simmer · 43–67</b><span>Boiling</span></div><p class="bay" id="heat-text"></p><div class="subactions"><button data-act="stoke">Stoke fire +</button><button data-act="stir">Stir −</button><button data-act="hex" title="Boil over, then rescue a perfect bowl to earn a golden ladle.">Possess the stew ✦</button></div>' +
       button('serve', 'Serve a bowl');
@@ -329,7 +434,7 @@ function show(next: Stage, focus = true) {
   if (stage === 'simmer') {
     paintHeat();
     timer = window.setInterval(() => {
-      if (!document.hidden && !book.open) {
+      if (!document.hidden && !book.open && !bargain.openNow) {
         heat = Math.min(100, heat + 0.6);
         paintHeat();
       }
@@ -346,18 +451,19 @@ function heatLabel(h: number) {
 function paintHeat() {
   const meter = bench.querySelector<HTMLElement>('.meter');
   if (!meter) return;
+  scene.setHeat(heat);
   const n = Math.floor(heat);
   meter.setAttribute('aria-valuenow', String(n));
   meter.setAttribute('aria-valuetext', n + ' · ' + heatLabel(n));
   meter.querySelector<HTMLElement>('.needle')!.style.left = n + '%';
   byId('heat-text').textContent = n + ' / 100 · ' + heatLabel(n);
 }
-function addSpice(id: Spice) {
+function addSpice(id: Spice, from?: { x: number; y: number }) {
   if (stage !== 'season') return;
   if (chosen.includes(id)) chosen = chosen.filter((i) => i !== id);
   else if (chosen.length < 2) {
     chosen.push(id);
-    toss(id);
+    toss(id, from);
     sound.play('drop');
   } else {
     announce('Two jars selected. Remove one to swap.');
@@ -369,11 +475,14 @@ function addSpice(id: Spice) {
   for (const el of ingredients.querySelectorAll<HTMLElement>('[data-ingredient]'))
     el.classList.toggle('selected', chosen.includes(Number(el.dataset.ingredient) as Spice));
   bench.querySelector<HTMLButtonElement>('[data-act=simmer]')!.disabled = chosen.length !== 2;
+  scene.setLabel(chosen.length === 2 ? 'Begin simmer' : 'Drop a jar here');
   announce(chosen.length + ' of 2 seasonings selected.');
 }
 function chop() {
   if (stage !== 'braise' || chops >= 3) return;
   chops++;
+  scene.chop();
+  sceneCabbage.dataset.cuts = String(chops);
   sound.play('chop');
   toss(1);
   byId('chop-count').textContent = chops + ' / 3 cuts';
@@ -382,9 +491,97 @@ function chop() {
     board.dataset.act = 'braise';
     board.querySelector('strong')!.textContent = 'Add stock & braise';
     byId('chop-count').textContent = 'Cabbage ready · fold it in →';
+    scene.setLabel('Tip cabbage in');
     announce('Cabbage shredded. Add stock and braise.');
   }
 }
+function flipSlice(index: number) {
+  if (stage !== 'sear' || flipped.has(index)) return;
+  const el = sceneSlices.querySelector<HTMLButtonElement>('[data-flip="' + index + '"]')!;
+  flipped.add(index);
+  el.classList.add('flipped');
+  el.disabled = true;
+  el.textContent = '✓';
+  scene.stir();
+  sound.play('sizzle');
+  byId('slice-count').textContent = flipped.size + ' / 3 browned';
+  if (flipped.size === 1) bargain.summon();
+  if (flipped.size === 3) {
+    byId('slice-count').textContent = 'All three browned. The undertaker approves.';
+    const next = bench.querySelector<HTMLButtonElement>('[data-act=turn]')!;
+    next.dataset.act = 'cabbage';
+    next.textContent = 'Prep the cabbage';
+    next.className = 'primary';
+    scene.setLabel('Prep the cabbage');
+    next.focus({ preventScroll: true });
+  }
+}
+sceneSlices.addEventListener('click', (e) => {
+  const coin = (e.target as Element).closest<HTMLButtonElement>('[data-flip]');
+  if (coin) flipSlice(Number(coin.dataset.flip));
+});
+function braise() {
+  sound.play('sizzle');
+  scene.flare();
+  puff('HISSS');
+  show('season');
+}
+function beginSimmer() {
+  if (chosen.length === 2) {
+    sound.play('drop');
+    scene.stir();
+    show('simmer');
+  }
+}
+function stoke() {
+  if (stage !== 'simmer') return;
+  heat = Math.min(100, heat + 16);
+  scene.flare();
+  paintHeat();
+  sound.play('sizzle');
+  puff('WHOOSH');
+}
+function coolStew() {
+  if (stage !== 'simmer') return;
+  heat = Math.max(0, heat - 12);
+  scene.stir();
+  paintHeat();
+  sound.play('drop');
+  puff('GLUG');
+}
+enablePantryDrag(document.body, {
+  accepts: (x, y) => scene.accepts(x, y),
+  highlight: (active, over) => {
+    kitchen.classList.toggle('dragging', active);
+    kitchen.classList.toggle('over-pot', over);
+  },
+  drop: (index, point) => {
+    if (stage === 'season' && index >= 2) {
+      if (chosen.includes(index as Spice)) {
+        speak('Already in there, dear.');
+        return;
+      }
+      addSpice(index as Spice, point);
+      return;
+    }
+    if (stage === 'ready' && index === 0) {
+      show('sear');
+    } else if (stage === 'braise' && index === 1 && chops === 3) {
+      braise();
+    } else if (stage === 'ready') {
+      speak('A tasting sample! Bring me the kiełbasa when you’re ready to cook.');
+    } else if (stage === 'season') {
+      speak('The base is in. Pick two seasoning jars.');
+      return;
+    } else if (stage === 'served' || stage === 'closed') {
+      speak('That order is out. Start a fresh pot first.');
+      return;
+    }
+    toss(index, point);
+    sound.play('drop');
+    puff('PLOP!');
+  },
+});
 let swipe: { id: number; x: number; y: number } | undefined;
 let suppressClickUntil = 0;
 bench.addEventListener('pointerdown', (event) => {
@@ -411,21 +608,6 @@ bench.addEventListener('click', (event) => {
   const el = (event.target as Element).closest<HTMLButtonElement>('button');
   if (!el || el.disabled) return;
   if (el.classList.contains('board') && performance.now() < suppressClickUntil) return;
-  if (el.dataset.flip !== undefined && stage === 'sear') {
-    flipped.add(Number(el.dataset.flip));
-    el.classList.add('flipped');
-    el.disabled = true;
-    el.textContent = '✓';
-    sound.play('sizzle');
-    toss(0);
-    byId('slice-count').textContent = flipped.size + ' / 3 browned';
-    if (flipped.size === 3) {
-      byId('slice-count').textContent = 'All three browned. The undertaker approves.';
-      bench.insertAdjacentHTML('beforeend', button('cabbage', 'Prep the cabbage'));
-      bench.querySelector<HTMLButtonElement>('[data-act=cabbage]')!.focus({ preventScroll: true });
-    }
-    return;
-  }
   if (el.dataset.spice !== undefined) {
     addSpice(Number(el.dataset.spice) as Spice);
     return;
@@ -433,6 +615,8 @@ bench.addEventListener('click', (event) => {
   switch (el.dataset.act) {
     case 'start':
       sound.play('bell');
+      scene.flare();
+      toss(0);
       show('sear');
       break;
     case 'cabbage':
@@ -441,33 +625,28 @@ bench.addEventListener('click', (event) => {
     case 'chop':
       chop();
       break;
+    case 'turn': {
+      const i = [0, 1, 2].find((i) => !flipped.has(i));
+      if (i !== undefined) flipSlice(i);
+      break;
+    }
     case 'braise':
-      sound.play('sizzle');
-      puff('HISSS');
-      show('season');
+      braise();
       break;
     case 'simmer':
-      if (chosen.length === 2) {
-        sound.play('drop');
-        show('simmer');
-      }
+      beginSimmer();
       break;
     case 'stoke':
-      heat = Math.min(100, heat + 16);
-      paintHeat();
-      sound.play('sizzle');
-      puff('WHOOSH');
+      stoke();
       break;
     case 'stir':
-      heat = Math.max(0, heat - 12);
-      paintHeat();
-      sound.play('drop');
-      puff('GLUG');
+      coolStew();
       break;
     case 'hex':
       if (!possessed) {
         possessed = true;
         heat = 100;
+        scene.possess();
         paintHeat();
         kitchen.classList.add('possessed');
         el.disabled = true;
@@ -530,6 +709,10 @@ ingredients.addEventListener('click', (event) => {
   }
 });
 byId('ask').addEventListener('click', () => {
+  if (stage === 'ready') {
+    bargain.summon();
+    if (bargain.openNow) return;
+  }
   const hints: Record<Stage, string[]> = {
     ready: [
       'The guests are dead. The reviews, unfortunately, are very much alive.',
