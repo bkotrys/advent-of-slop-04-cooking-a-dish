@@ -278,3 +278,14 @@
     display: none;
   }
 }
+
+.floating-offering {
+  position: absolute;
+  z-index: 3;
+  left: 77%;
+  top: 61.6%;
+  width: 8%;
+  height: auto;
+  translate: -50% -50%;
+  pointer-events: none;
+}

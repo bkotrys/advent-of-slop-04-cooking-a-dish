@@ -29,6 +29,8 @@ export class StoveScene {
   private screen = document.querySelector<HTMLCanvasElement>('.ink-motion')!;
   private canvas = document.querySelector<HTMLCanvasElement>('.broth')!;
   private ctx = this.canvas.getContext('2d')!;
+  private float = document.querySelector<HTMLCanvasElement>('.floating-offering')!;
+  private floatInk = this.float.getContext('2d')!;
   private pot = document.querySelector<HTMLButtonElement>('.pot-zone')!;
   private flame = document.querySelector<HTMLButtonElement>('.fire-zone')!;
   private reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -108,6 +110,7 @@ export class StoveScene {
   }
   reset() {
     this.offering = undefined;
+    this.float.hidden = true;
     this.food = [];
     this.hex = false;
     this.heat = 32;
@@ -160,10 +163,19 @@ export class StoveScene {
   }
   offeringSpot() {
     const r = this.space.getBoundingClientRect();
-    return { x: r.left + r.width * 0.793, y: r.top + r.height * 0.682 };
+    return { x: r.left + r.width * 0.77, y: r.top + r.height * 0.616 };
   }
   acceptOffering(kind: Offering) {
     this.offering = kind;
+    this.float.hidden = false;
+    this.float.setAttribute(
+      'aria-label',
+      kind === 'eye'
+        ? 'An eye looking around in the stew'
+        : kind === 'hand'
+          ? 'A hand waving from the stew'
+          : 'A lock of hair floating in the stew',
+    );
     this.flare();
     this.stir();
   }
@@ -357,15 +369,7 @@ export class StoveScene {
       c.fill();
     }
     c.restore();
-    if (this.offering) {
-      c.save();
-      c.translate(64 + Math.sin(t * 1.7 + this.twist * 0.5) * 7, 10 + Math.sin(t * 2.8) * 2.5);
-      c.rotate(Math.sin(t * 2 + this.twist) * 0.12);
-      const size = this.offering === 'hand' ? 0.77 : 0.68;
-      c.scale(size, size);
-      drawOffering(c, this.offering, t);
-      c.restore();
-    }
+    if (this.offering) this.drawOfferingAfloat(this.offering, t);
     this.steam(c, t);
     c.restore();
     for (const d of this.drops) {
@@ -385,6 +389,32 @@ export class StoveScene {
       c.lineTo(bowl.x + 26 + p * 20, bowl.y + 4 + p * 10);
       c.stroke();
     }
+  }
+  private drawOfferingAfloat(kind: Offering, t: number) {
+    const c = this.floatInk;
+    c.setTransform(2, 0, 0, 2, 0, 0);
+    c.clearRect(0, 0, 80, 80);
+    const x = 40 + Math.sin(t * 1.7 + this.twist * 0.5) * 3,
+      y = 43 + Math.sin(t * 2.8) * 1.7;
+    c.save();
+    c.translate(x, y);
+    c.fillStyle = '#502c1666';
+    c.beginPath();
+    c.ellipse(0, 12, 22, 4, 0, 0, TAU);
+    c.fill();
+    c.save();
+    c.beginPath();
+    c.rect(-38, -42, 76, 56);
+    c.clip();
+    c.rotate(Math.sin(t * 2 + this.twist) * 0.13);
+    drawOffering(c, kind, t);
+    c.restore();
+    c.strokeStyle = '#e5a958';
+    c.lineWidth = 1.8;
+    c.beginPath();
+    c.ellipse(0, 13, 19, 3.3, 0, 0.12, Math.PI - 0.19);
+    c.stroke();
+    c.restore();
   }
   private fire(c: CanvasRenderingContext2D, t: number) {
     c.save();
