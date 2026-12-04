@@ -1,35 +1,10 @@
 const site = 'https://advent-of-slop.quesma.com';
 
 const css = `
-  nav {
-    position: fixed;
-    top: 0;
-    right: 0;
-    z-index: 2147483647;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    max-width: 100vw;
-    background: #0f3b2d;
-    font: 700 0.8125rem/1.2 system-ui, sans-serif;
-  }
-  a {
-    padding: 0.35rem 0.6rem;
-    color: #f6ecd6;
-    text-decoration: none;
-  }
-  a:hover {
-    text-decoration: underline;
-  }
-  .site {
-    font-weight: 400;
-  }
-  .day {
-    background: #b8232f;
-  }
-  .name {
-    color: #e2ab2f;
-  }
+  nav{display:flex;align-items:center;gap:7px;font:500 10px/1.4 'IBM Plex Mono',monospace}
+  a{color:#ccc6b4;text-decoration:none}a:hover{text-decoration:underline}
+  .day{border:1px solid #84694a;color:#f0af69;padding:2px 5px}.site{color:#b4b09f}
+  @media(max-width:540px){nav{font-size:9px;gap:4px}.site{display:none}}
 `;
 
 const link = (part: 'site' | 'day' | 'name', href: string, text: string): HTMLAnchorElement => {
@@ -48,14 +23,20 @@ class AdventBadge extends HTMLElement {
     }
     const name = this.getAttribute('name');
     if (name === null || name.trim() === '') {
-      throw new Error('<advent-badge> needs name="...", the title of its day, such as name="Living fishtank"');
+      throw new Error(
+        '<advent-badge> needs name="...", the title of its day, such as name="Living fishtank"',
+      );
     }
     const style = document.createElement('style');
     style.textContent = css;
     const label = document.createElement('nav');
     const door = link('day', `${site}/day/${day}/`, String(day));
     door.setAttribute('aria-label', `Day ${day}`);
-    label.append(link('site', `${site}/`, 'Advent of AI Slop'), door, link('name', `${site}/day/${day}/`, name));
+    label.append(
+      link('site', `${site}/`, 'Advent of AI Slop'),
+      door,
+      link('name', `${site}/day/${day}/`, name),
+    );
     this.attachShadow({ mode: 'open' }).append(style, label);
   }
 }

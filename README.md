@@ -1,32 +1,21 @@
-# My Advent of AI Slop entry
+# Bigos na sterydach
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+Baba Jaga runs a midnight canteen for the dead. Flip the kiełbasa, shred the cabbage, season each order and serve at a gentle simmer. Possess the stew and rescue a perfect bowl to earn a golden ladle.
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+[Play the game](https://bkotrys.github.io/advent-of-slop-04-cooking-a-dish/) · [Advent of AI Slop, Day 4](https://advent-of-slop.quesma.com/day/4/)
 
-## Publishing
+## Sources
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+- The cabbage, smoked sausage, mushroom and prune base draws on this [Polish culinary history of bigos](https://culture.pl/en/article/polish-classic-writers-cuisine-a-culinary-guide-to-polish-literature). The diners, spells and dialogue are fictional.
+- The witch and pantry illustrations were generated for the game with [OpenAI image generation](https://openai.com/). The browser synthesizes the cooking sounds with the [Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API).
+- The page serves [Young Serif](https://fontsource.org/fonts/young-serif), [Instrument Serif](https://fontsource.org/fonts/instrument-serif), [IBM Plex Mono](https://fontsource.org/fonts/ibm-plex-mono) and [DM Sans](https://fontsource.org/fonts/dm-sans) locally.
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+## How it was made
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+Built with Codex using GPT-6.2 Astra, TypeScript, CSS and Vite, from the [Advent starter](https://github.com/QuesmaOrg/advent-of-slop-template). Tested in Chrome with pointer, keyboard and touch controls.
 
-## More
+Codex recorded 6,717,283 text-model tokens across the Day 4 setup, implementation and local testing through 07:56 UTC on 4 December 2026. That includes 6,692,704 input tokens (6,510,592 cached) and 24,579 output tokens. Image generation and subsequent publishing work are outside this count.
 
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
+## Run locally
 
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
-
-```sh
-pnpm install
-pnpm dev      # http://localhost:5173/
-pnpm build
-```
+Use the Node version in `.nvmrc`. Run `pnpm install --frozen-lockfile`, then `pnpm dev`. Use `pnpm build` for the production build. Pushes to `main` publish through GitHub Actions.
